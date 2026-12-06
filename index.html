@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>언제 놀까?</title>
+<meta property="og:title" content="언제 놀까? 📅">
+<meta property="og:description" content="내 휴무 넣고, 다 같이 쉬는 날에 놀자!">
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#fff; --text:#1f2430; --sub:#6b7280; --line:#e5e7eb;
+    --primary:#4f46e5; --primary-soft:#eef2ff;
+    --off:#3b82f6; --off-soft:#dbeafe;
+    --play:#22c55e; --play-soft:#dcfce7;
+    --party:#f59e0b; --party-soft:#fef3c7;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.45}
+  .wrap{max-width:480px;margin:0 auto;padding:16px 14px 60px}
+  h1{font-size:22px;margin:8px 0 4px}
+  h2{font-size:16px;margin:0 0 4px}
+  .sub,.muted{color:var(--sub);font-size:13px}
+  .card{background:var(--card);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+  input[type=text],input[type=month],select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--text)}
+  .row{display:flex;gap:8px;align-items:center}
+  .row>*{flex:1}
+  button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:12px 14px;font-size:15px;font-weight:600}
+  .btn{background:var(--primary);color:#fff;width:100%}
+  .btn-soft{background:var(--primary-soft);color:var(--primary)}
+  .btn-sm{padding:8px 10px;font-size:13px}
+  .btn-ok{background:var(--play);color:#fff;width:100%}
+  .banner{background:#fff7ed;color:#9a3412;font-size:12px;padding:8px 12px;border-radius:10px;margin-bottom:8px}
+  /* 단계 탭 */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+  .steps button{background:#fff;color:var(--sub);padding:10px 4px;border:2px solid var(--line);line-height:1.25}
+  .steps button b{display:block;font-size:14px;color:var(--text)}
+  .steps button small{font-size:11px}
+  .steps button.on{border-color:var(--primary);background:var(--primary-soft)}
+  .steps button.on b{color:var(--primary)}
+  /* 달력 */
+  .mnav{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px}
+  .mnav b{font-size:17px}
+  .mnav button{background:#f3f4f6;color:var(--text);padding:8px 14px}
+  .mnav button:disabled{opacity:.3}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .dow{text-align:center;font-size:12px;color:var(--sub);padding:4px 0}
+  .sun{color:#e11d48 !important}.sat{color:#2563eb !important}
+  .cell{aspect-ratio:1/1;border-radius:10px;background:#f3f4f6;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-size:15px;user-select:none;position:relative;border:2px solid transparent;transition:transform .08s}
+  .cell:active{transform:scale(.94)}
+  .cell.empty{background:transparent}
+  .cell.past{background:transparent;color:#cbd5e1}
+  .cell.past .d{color:#cbd5e1 !important}
+  .cell.off{background:var(--off-soft);border-color:var(--off)}
+  .cell .mk{font-size:10px;font-weight:700;color:#1d4ed8}
+  .cell .ov{position:absolute;bottom:2px;font-size:9px;color:var(--sub)}
+  .cell.allfree{box-shadow:inset 0 0 0 2px var(--play)}
+  .cell.party{background:var(--party-soft);border-color:var(--party)}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:4px 0 8px}
+  .legend span{display:inline-flex;align-items:center;gap:4px}
+  .dot{width:12px;height:12px;border-radius:4px;display:inline-block}
+  /* 사람들 */
+  .people{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .pill{font-size:12px;padding:3px 9px;border-radius:99px;white-space:nowrap;background:#f3f4f6;color:var(--sub)}
+  .pill.done{background:var(--play-soft);color:#15803d}
+  .pill.me{outline:2px solid var(--primary)}
+  .pill.wait{background:#fff;border:1px dashed #cbd5e1}
+  /* 겹치는 날 목록 */
+  .mhead{font-weight:700;margin:16px 0 6px;font-size:14px}
+  .item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:#f9fafb;margin-bottom:6px;border:2px solid transparent}
+  .item.party{background:var(--party-soft);border-color:var(--party)}
+  .item .date{font-weight:700;font-size:15px}
+  .item .who{font-size:12px;color:var(--sub);margin-top:2px}
+  .toggle{flex:0 0 auto;padding:8px 12px;font-size:13px;background:#fff;color:var(--text);border:1.5px solid var(--line)}
+  .toggle.on{background:var(--play);color:#fff;border-color:var(--play)}
+  .bigday{display:flex;justify-content:space-between;align-items:center;padding:14px;border-radius:14px;background:var(--party-soft);margin-bottom:8px}
+  .bigday .date{font-size:18px;font-weight:800}
+  .dday{font-size:13px;font-weight:700;color:#b45309}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1}
+  .link{background:none;color:var(--primary);padding:4px;font-size:13px}
+  .center{text-align:center}
+  .empty-msg{text-align:center;padding:24px 8px;color:var(--sub);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* ===== Firebase 설정값 (비워두면 데모 모드: 이 기기에서만 저장) ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyD3Psg9MiODC-wolM9CsPRA_dhesQD_RSg",
+  authDomain: "nolja-51486.firebaseapp.com",
+  databaseURL: "https://nolja-51486-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "nolja-51486",
+  storageBucket: "nolja-51486.firebasestorage.app",
+  messagingSenderId: "1084925751973",
+  appId: "1:1084925751973:web:8f65ac036b9f1f670d534c"
+};
+</script>
+
+<script>
+/* ---------------- 저장소 ---------------- */
+const DEMO = !firebaseConfig.databaseURL || typeof firebase === 'undefined';
+let db = null;
+if (!DEMO){ firebase.initializeApp(firebaseConfig); db = firebase.database(); }
+
+const demoListeners = [];
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function demoAll(){ try{ return JSON.parse(lsGet('demo_rooms2')||'{}'); }catch(e){ return {}; } }
+function demoSave(all){ lsSet('demo_rooms2', JSON.stringify(all)); demoListeners.forEach(f=>f()); }
+function demoSetPath(obj, path, val){
+  const ks = path.split('/'); let o = obj;
+  for (let i=0;i<ks.length-1;i++){ o[ks[i]] = o[ks[i]] || {}; o = o[ks[i]]; }
+  const last = ks[ks.length-1];
+  if (val === null || val === undefined) delete o[last]; else o[last] = val;
+}
+
+const store = {
+  async createRoom(id, data){
+    if (DEMO){ const a = demoAll(); a[id] = data; demoSave(a); return; }
+    await db.ref('rooms/'+id).set(data);
+  },
+  watchRoom(id, cb){
+    if (DEMO){ const f = () => cb(demoAll()[id] || null); f(); demoListeners.push(f); window.addEventListener('storage', f); return; }
+    db.ref('rooms/'+id).on('value', s => cb(s.val()));
+  },
+  // base 아래 여러 경로를 한 번에 저장 (값이 null이면 삭제)
+  async update(id, base, obj){
+    if (DEMO){
+      const a = demoAll(); if (!a[id]) return;
+      Object.entries(obj).forEach(([k,v]) => demoSetPath(a[id], base+'/'+k, v));
+      demoSave(a); return;
+    }
+    await db.ref(`rooms/${id}/${base}`).update(obj);
+  }
+};
+
+/* ---------------- 유틸 ---------------- */
+const $app = document.getElementById('app');
+const DOW = ['일','월','화','수','목','금','토'];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const pretty = s => { const d = parse(s); return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`; };
+const keyOf = name => name.trim().replace(/[.#$\[\]\/]/g,'_');
+const rid = () => Math.random().toString(36).slice(2,6) + Date.now().toString(36).slice(-4);
+const todayStr = ymd(new Date());
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 1800); }
+function dday(s){ const diff = Math.round((parse(s) - parse(todayStr)) / 86400000); return diff === 0 ? 'D-DAY' : diff > 0 ? `D-${diff}` : `D+${-diff}`; }
+async function copyText(text){
+  if (navigator.share){ try { await navigator.share({text}); return; } catch(e){ if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); toast('복사했어요! 카톡에 붙여넣기 하세요'); }
+  catch(e){ const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); toast('복사했어요!'); }catch(_){} ta.remove(); }
+}
+
+/* ---------------- 상태 ---------------- */
+const params = new URLSearchParams(location.search);
+let roomId = params.get('room');
+let room = null;
+let myName = roomId ? (lsGet('name2_'+roomId) || '') : '';
+let step = 1;
+let monthIdx = 0;   // 0 ~ 11 (모임 시작 달 기준)
+
+/* ---------------- 내 모임 목록 (이 기기에 저장) ---------------- */
+function myRooms(){ try{ return JSON.parse(lsGet('myRooms')||'[]'); }catch(e){ return []; } }
+function rememberRoom(){
+  const list = myRooms().filter(r => r.id !== roomId);
+  list.unshift({id: roomId, title: room.title, name: myName});
+  lsSet('myRooms', JSON.stringify(list.slice(0, 30)));
+}
+
+/* ---------------- 계산 ---------------- */
+function members(){ return Object.entries(room.members || {}).map(([k,m]) => ({key:k, name:m.name, off:m.off||{}, play:m.play||{}, done:!!m.done})); }
+function me(){ return myName ? members().find(m => m.key === keyOf(myName)) : null; }
+function monthOf(i){ const [y,m] = room.startMonth.split('-').map(Number); const d = new Date(y, m-1+i, 1); return {y:d.getFullYear(), m:d.getMonth()}; }
+function allDays(){
+  const out = []; const a = monthOf(0); const b = monthOf(12);
+  for (let d = new Date(a.y, a.m, 1); d < new Date(b.y, b.m, 1); d.setDate(d.getDate()+1)){ const s = ymd(d); if (s >= todayStr) out.push(s); }
+  return out;
+}
+// 모두 쉬는 날 (참여한 사람 전원이 휴무)
+function freeDays(){
+  const ms = members(); if (!ms.length) return [];
+  return allDays().filter(d => ms.every(m => m.off[d]));
+}
+// 노는 날 확정: 정원이 다 모였고, 전원 휴무 + 전원 놀 수 있음 체크
+function partyDays(){
+  const ms = members(); if (ms.length < room.size) return [];
+  return freeDays().filter(d => ms.every(m => m.play[d]));
+}
+
+/* ---------------- 화면: 모임 만들기 ---------------- */
+function renderCreate(){
+  const now = new Date();
+  $app.innerHTML = `
+    ${DEMO ? '<div class="banner">⚠️ 데모 모드: 이 기기에서만 저장돼요.</div>' : ''}
+    <h1>언제 놀까? 📅</h1>
+    <div class="sub">① 각자 휴무 입력 → ② 다 같이 쉬는 날 중 놀 수 있는 날 체크 → ③ 모두 체크하면 노는 날 확정!</div>
+    ${myRooms().length ? `<div class="card">
+      <h2>내 모임</h2>
+      <div class="muted" style="margin-bottom:8px">이 폰(컴퓨터)에서 만들었거나 들어갔던 모임이에요.</div>
+      ${myRooms().map(r => `<div class="item" data-go="${esc(r.id)}" style="cursor:pointer">
+        <div><div class="date">${esc(r.title)}</div><div class="who">${r.name ? esc(r.name)+'(으)로 참여 중' : '아직 이름 입력 전'}</div></div>
+        <span style="color:var(--sub)">›</span></div>`).join('')}
+    </div>` : ''}
+    <div class="card">
+      <h2>새 모임 만들기</h2>
+      <label>모임 이름</label>
+      <input type="text" id="title" placeholder="예) 우리 넷이 놀자" maxlength="40">
+      <div class="row">
+        <div><label>인원</label>
+          <select id="size">${[2,3,4,5,6,7,8].map(n => `<option value="${n}" ${n===4?'selected':''}>${n}명</option>`).join('')}</select>
+        </div>
+        <div><label>시작 달 (1년치)</label><input type="month" id="sm" value="${now.getFullYear()}-${pad(now.getMonth()+1)}"></div>
+      </div>
+      <button class="btn" id="make" style="margin-top:16px">모임 만들기</button>
+    </div>`;
+  document.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { location.href = location.pathname + '?room=' + el.dataset.go; });
+  document.getElementById('make').onclick = async () => {
+    const title = document.getElementById('title').value.trim() || '우리 언제 놀까?';
+    const size = Number(document.getElementById('size').value);
+    const startMonth = document.getElementById('sm').value;
+    if (!startMonth) return toast('시작 달을 골라 주세요');
+    const id = rid();
+    try { await store.createRoom(id, {title, size, startMonth, createdAt: Date.now()}); }
+    catch(e){ console.error(e); return toast('저장 실패: Firebase 설정/규칙을 확인해 주세요'); }
+    history.replaceState(null, '', '?room='+id);
+    roomId = id; myName = ''; openRoom();
+  };
+}
+
+/* ---------------- 화면: 모임 ---------------- */
+function openRoom(){
+  $app.innerHTML = '<div class="card muted">불러오는 중…</div>';
+  store.watchRoom(roomId, r => {
+    if (!r){ $app.innerHTML = `<div class="card">모임을 찾을 수 없어요.<br><br><button class="btn" onclick="location.href=location.pathname">새 모임 만들기</button></div>`; return; }
+    room = r; rememberRoom(); render();
+  });
+}
+
+function render(){
+  const ms = members();
+  const doneCnt = ms.filter(m => m.done).length;
+  const free = freeDays(), party = partyDays();
+
+  let html = `
+    ${DEMO ? '<div class="banner">⚠️ 데모 모드: 이 기기에서만 저장돼요.</div>' : ''}
+    <button class="link" id="home" style="padding:0">‹ 내 모임 목록 · 새 모임 만들기</button>
+    <h1>${esc(room.title)}</h1>
+    <div class="sub">${monthOf(0).y}.${monthOf(0).m+1} ~ ${monthOf(11).y}.${monthOf(11).m+1} · ${room.size}명 모임</div>
+    <div class="people">
+      ${ms.map(m => `<span class="pill ${m.done?'done':''} ${me()&&m.key===me().key?'me':''}">${m.done?'✅':'✏️'} ${esc(m.name)}</span>`).join('')}
+      ${Array.from({length: Math.max(0, room.size - ms.length)}).map(() => `<span class="pill wait">대기중</span>`).join('')}
+    </div>
+    <button class="btn btn-soft btn-sm" id="share" style="margin-top:10px">📨 친구 초대 링크 보내기</button>
+    <div class="steps">
+      <button data-step="1" class="${step===1?'on':''}"><b>① 휴무 입력</b><small>${doneCnt}/${room.size}명 완료</small></button>
+      <button data-step="2" class="${step===2?'on':''}"><b>② 겹치는 날</b><small>${free.length}일</small></button>
+      <button data-step="3" class="${step===3?'on':''}"><b>③ 노는 날</b><small>${party.length ? party.length+'일 확정 🎉' : '아직 없음'}</small></button>
+    </div>`;
+
+  if (!myName){
+    html += `<div class="card">
+      <h2>내 이름을 알려주세요</h2>
+      <div class="muted">다른 폰에서도 같은 이름으로 들어오면 이어서 할 수 있어요.</div>
+      <div class="row" style="margin-top:10px"><input type="text" id="name" maxlength="12" placeholder="예) 사라">
+      <button class="btn" id="setName" style="flex:0 0 80px">입장</button></div>
+    </div>`;
+  } else if (step === 1) html += renderStep1();
+  else if (step === 2) html += renderStep2(free);
+  else html += renderStep3(party, free);
+
+  $app.innerHTML = html;
+  bind();
+}
+
+/* ① 휴무 입력 */
+function renderStep1(){
+  const m = me() || {off:{}, done:false};
+  const ms = members();
+  const {y, m: mo} = monthOf(monthIdx);
+  const lead = new Date(y, mo, 1).getDay();
+  const dim = new Date(y, mo+1, 0).getDate();
+  const myOffCnt = Object.keys(m.off).filter(d => d >= todayStr).length;
+
+  let cal = DOW.map((w,i) => `<div class="dow ${i===0?'sun':i===6?'sat':''}">${w}</div>`).join('');
+  for (let i=0;i<lead;i++) cal += `<div class="cell empty"></div>`;
+  for (let day=1; day<=dim; day++){
+    const d = `${y}-${pad(mo+1)}-${pad(day)}`;
+    const w = new Date(y, mo, day).getDay();
+    const wc = w===0?'sun':w===6?'sat':'';
+    if (d < todayStr){ cal += `<div class="cell past"><span class="d">${day}</span></div>`; continue; }
+    const offN = ms.filter(x => x.off[d]).length;
+    const all = ms.length && offN === ms.length;
+    cal += `<div class="cell ${m.off[d]?'off':''} ${all?'allfree':''}" data-date="${d}">
+      <span class="d ${wc}">${day}</span>${m.off[d]?'<span class="mk">휴무</span>':''}
+      ${offN && ms.length > 1 ? `<span class="ov">${offN}/${ms.length}</span>` : ''}</div>`;
+  }
+
+  return `<div class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="flex:1">${esc(myName)}님의 휴무 · ${myOffCnt}일</h2>
+      <button class="link" id="changeName" style="flex:0 0 auto">이름 변경</button></div>
+    <div class="muted">쉬는 날(연차·휴무·주말)을 눌러 표시해 주세요. 한 번 더 누르면 취소돼요.</div>
+    <div class="legend" style="margin-top:8px">
+      <span><i class="dot" style="background:var(--off)"></i>내 휴무</span>
+      <span><i class="dot" style="box-shadow:inset 0 0 0 2px var(--play)"></i>지금까지 모두 쉬는 날</span>
+      <span>숫자 = 쉬는 사람 수</span>
+    </div>
+    <div class="mnav">
+      <button id="prevM" ${monthIdx===0?'disabled':''}>◀</button>
+      <b>${y}년 ${mo+1}월</b>
+      <button id="nextM" ${monthIdx===11?'disabled':''}>▶</button>
+    </div>
+    <div class="grid">${cal}</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn btn-soft btn-sm" id="weekendM">이번 달 주말 모두 휴무</button>
+      <button class="btn btn-soft btn-sm" id="weekendY">1년치 주말 모두 휴무</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn btn-soft btn-sm" id="clearM" style="background:#f3f4f6;color:var(--sub)">이번 달 지우기</button>
+    </div>
+    <div style="margin-top:14px">
+      ${m.done
+        ? `<button class="btn btn-soft" id="undone">✅ 입력 완료됨 · 다시 수정하기</button>`
+        : `<button class="btn-ok" id="done">휴무 입력 완료!</button>`}
+    </div>
+  </div>`;
+}
+
+/* ② 겹치는 날 → 놀 수 있는 날 체크 */
+function renderStep2(free){
+  const ms = members();
+  const notDone = ms.filter(m => !m.done).map(m => m.name);
+  const missing = room.size - ms.length;
+  let warn = '';
+  if (missing > 0 || notDone.length){
+    warn = `<div class="banner">⏳ ${missing>0 ? `아직 ${missing}명이 안 들어왔어요. ` : ''}${notDone.length ? `${notDone.map(esc).join(', ')}님이 휴무 입력 중이에요. ` : ''}지금 목록은 바뀔 수 있어요.</div>`;
+  }
+  if (!free.length) return `<div class="card">${warn}<div class="empty-msg">아직 모두 쉬는 날이 없어요 😢<br>①에서 휴무를 더 넣어 보세요.</div></div>`;
+
+  const my = me() || {play:{}};
+  let html = `<div class="card">${warn}
+    <h2>모두 쉬는 날 ${free.length}일</h2>
+    <div class="muted">이 중에서 <b>놀 수 있는 날</b>에 🙋를 눌러 주세요. ${room.size}명 모두 누르면 노는 날로 확정돼요!</div>`;
+  let cur = '';
+  free.forEach(d => {
+    const mk = d.slice(0,7);
+    if (mk !== cur){ cur = mk; const [yy,mm] = mk.split('-'); html += `<div class="mhead">${yy}년 ${Number(mm)}월</div>`; }
+    const who = ms.filter(m => m.play[d]).map(m => m.name);
+    const isParty = ms.length >= room.size && who.length === ms.length;
+    html += `<div class="item ${isParty?'party':''}">
+      <div><div class="date ${parse(d).getDay()===0?'sun':parse(d).getDay()===6?'sat':''}">${pretty(d)} ${isParty?'🎉':''}</div>
+        <div class="who">${who.length ? `🙋 ${who.map(esc).join(', ')} (${who.length}/${room.size})` : '아직 아무도 체크 안 함'}</div></div>
+      <button class="toggle ${my.play[d]?'on':''}" data-play="${d}">${my.play[d]?'✅ 놀 수 있어':'🙋 놀 수 있어'}</button>
+    </div>`;
+  });
+  return html + `</div>`;
+}
+
+/* ③ 노는 날 확정 */
+function renderStep3(party, free){
+  if (!party.length){
+    return `<div class="card"><div class="empty-msg">아직 확정된 노는 날이 없어요.<br>②에서 ${room.size}명 모두 🙋를 누르면 여기에 나타나요!
+      ${free.length ? `<br><br><button class="btn btn-soft btn-sm" data-step="2" style="width:auto">② 겹치는 날 보러 가기</button>` : ''}</div></div>`;
+  }
+  const text = `🎉 [${room.title}] 노는 날 확정!\n` + party.map(d => `· ${pretty(d)} ${dday(d)}`).join('\n');
+  return `<div class="card">
+    <h2>🎉 우리 노는 날</h2>
+    <div class="muted" style="margin-bottom:10px">${room.size}명 모두 쉬고, 모두 놀 수 있는 날이에요.</div>
+    ${party.map(d => `<div class="bigday"><span class="date">${parse(d).getFullYear()}. ${pretty(d)}</span><span class="dday">${dday(d)}</span></div>`).join('')}
+    <button class="btn" id="announce" data-text="${esc(text)}" style="margin-top:6px">📢 카톡으로 알리기</button>
+  </div>`;
+}
+
+/* ---------------- 이벤트 ---------------- */
+function bind(){
+  document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { step = Number(b.dataset.step); render(); window.scrollTo(0,0); });
+  const hm = document.getElementById('home'); if (hm) hm.onclick = () => { location.href = location.pathname; };
+  const sh = document.getElementById('share');
+  if (sh) sh.onclick = () => copyText(`[${room.title}] 내 휴무 넣고 같이 놀 날 정하자! 📅\n${location.origin + location.pathname}?room=${roomId}`);
+
+  const setName = document.getElementById('setName');
+  if (setName){
+    const inp = document.getElementById('name');
+    const go = async () => {
+      const v = inp.value.trim(); if (!v) return toast('이름을 입력해 주세요');
+      const exists = members().some(m => m.key === keyOf(v));
+      if (!exists && members().length >= room.size && !confirmFull()) return;
+      myName = v; lsSet('name2_'+roomId, v);
+      try { await store.update(roomId, 'members/'+keyOf(v), {name: v}); } catch(e){ console.error(e); toast('저장 실패: 인터넷을 확인해 주세요'); }
+      render();
+    };
+    setName.onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  }
+  const cn = document.getElementById('changeName');
+  if (cn) cn.onclick = () => { myName = ''; lsSet('name2_'+roomId, ''); render(); };
+
+  const save = async (obj) => { try { await store.update(roomId, 'members/'+keyOf(myName), {name: myName, ...obj}); } catch(e){ console.error(e); toast('저장 실패: 인터넷을 확인해 주세요'); } };
+  const myOff = () => (me() || {off:{}}).off;
+
+  // 휴무 달력
+  document.querySelectorAll('.cell[data-date]').forEach(el => el.onclick = () => {
+    const d = el.dataset.date; const on = !myOff()[d];
+    el.classList.toggle('off', on);
+    const mk = el.querySelector('.mk'); if (mk) mk.remove();
+    if (on) el.querySelector('.d').insertAdjacentHTML('afterend', '<span class="mk">휴무</span>');
+    save({['off/'+d]: on ? true : null});
+  });
+  const pm = document.getElementById('prevM'); if (pm) pm.onclick = () => { monthIdx--; render(); };
+  const nm = document.getElementById('nextM'); if (nm) nm.onclick = () => { monthIdx++; render(); };
+
+  const weekendsIn = (from, to) => {
+    const obj = {}; const a = monthOf(from), b = monthOf(to);
+    for (let d = new Date(a.y, a.m, 1); d < new Date(b.y, b.m, 1); d.setDate(d.getDate()+1)){
+      const s = ymd(d); if (s >= todayStr && (d.getDay()===0 || d.getDay()===6)) obj['off/'+s] = true;
+    }
+    return obj;
+  };
+  const wm = document.getElementById('weekendM'); if (wm) wm.onclick = () => { save(weekendsIn(monthIdx, monthIdx+1)); toast('이번 달 주말을 휴무로 넣었어요'); };
+  const wy = document.getElementById('weekendY'); if (wy) wy.onclick = () => { save(weekendsIn(0, 12)); toast('1년치 주말을 휴무로 넣었어요'); };
+  const cm = document.getElementById('clearM'); if (cm) cm.onclick = () => {
+    const {y, m} = monthOf(monthIdx); const pre = `${y}-${pad(m+1)}-`; const obj = {};
+    Object.keys(myOff()).filter(d => d.startsWith(pre)).forEach(d => obj['off/'+d] = null);
+    if (Object.keys(obj).length) save(obj);
+  };
+  const dn = document.getElementById('done'); if (dn) dn.onclick = async () => { await save({done: true}); toast('입력 완료! 다른 친구들을 기다려요'); };
+  const ud = document.getElementById('undone'); if (ud) ud.onclick = () => save({done: null});
+
+  // 놀 수 있어 체크
+  document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => {
+    const d = b.dataset.play; const on = !((me() || {play:{}}).play[d]);
+    save({['play/'+d]: on ? true : null});
+  });
+
+  const an = document.getElementById('announce'); if (an) an.onclick = () => copyText(an.dataset.text);
+}
+
+function confirmFull(){
+  toast(`이미 ${room.size}명이 모두 들어왔어요. 내 이름을 똑같이 입력해 주세요`);
+  return false;
+}
+
+/* ---------------- 시작 ---------------- */
+roomId ? openRoom() : renderCreate();
+</script>
+</body>
+</html>
