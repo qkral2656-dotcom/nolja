@@ -67,6 +67,7 @@
   .pill{font-size:12px;padding:3px 9px;border-radius:99px;white-space:nowrap;background:#f3f4f6;color:var(--sub)}
   .pill.done{background:var(--play-soft);color:#15803d}
   .pill.me{outline:2px solid var(--primary)}
+  .pill.viewing{outline:2px solid var(--off);background:var(--off-soft);color:var(--off-text)}
   .pill.wait{background:#fff;border:1px dashed #cbd5e1}
   /* 겹치는 날 목록 */
   .mhead{font-weight:700;margin:16px 0 6px;font-size:14px}
@@ -242,7 +243,8 @@ let room = null;
 let myName = roomId ? (lsGet('name2_'+roomId) || '') : '';
 let step = 1;
 let monthIdx = 0;
-let decorating = false;   // 0 ~ 11 (모임 시작 달 기준)
+let decorating = false;
+let viewing = null;   // 다른 사람 휴무 보기 (member key)   // 0 ~ 11 (모임 시작 달 기준)
 
 /* ---------------- 내 모임 목록 (이 기기에 저장) ---------------- */
 function myRooms(){ try{ return JSON.parse(lsGet('myRooms')||'[]'); }catch(e){ return []; } }
@@ -335,8 +337,9 @@ function render(){
     ${theme.image ? `<div class="cover"><img src="${theme.image}" alt=""></div>` : ''}
     <div class="roomhead"><div><h1>${esc(room.title)} ${theme.image ? '' : (THEMES[theme.color]||THEMES.basic).emoji}</h1>
     <div class="sub">${monthOf(0).y}.${monthOf(0).m+1} ~ ${monthOf(11).y}.${monthOf(11).m+1} · ${room.size}명 모임</div></div></div>
-    <div class="people">
-      ${ms.map(m => `<span class="pill ${m.done?'done':''} ${me()&&m.key===me().key?'me':''}">${m.done?'✅':'✏️'} ${esc(m.name)}</span>`).join('')}
+    <div class="muted" style="font-size:12px;margin-top:8px">👆 이름을 누르면 그 친구의 휴무를 볼 수 있어요</div>
+    <div class="people" style="margin-top:4px">
+      ${ms.map(m => `<button class="pill ${m.done?'done':''} ${me()&&m.key===me().key?'me':''} ${viewing===m.key?'viewing':''}" data-view="${esc(m.key)}" style="border:0;cursor:pointer">${m.done?'✅':'✏️'} ${esc(m.name)}</button>`).join('')}
       ${Array.from({length: Math.max(0, room.size - ms.length)}).map(() => `<span class="pill wait">대기중</span>`).join('')}
     </div>
     <div class="row" style="margin-top:10px">
@@ -383,7 +386,9 @@ function renderDeco(theme){
 
 /* ① 휴무 입력 */
 function renderStep1(){
-  const m = me() || {off:{}, done:false};
+  const mine = me() || {off:{}, done:false};
+  const other = viewing && (!me() || viewing !== me().key) ? members().find(x => x.key === viewing) : null;
+  const m = other || mine;
   const ms = members();
   const {y, m: mo} = monthOf(monthIdx);
   const lead = new Date(y, mo, 1).getDay();
@@ -405,11 +410,15 @@ function renderStep1(){
   }
 
   return `<div class="card">
+    ${other ? `
+    <div class="row" style="justify-content:space-between"><h2 style="flex:1">👀 ${esc(other.name)}님의 휴무 · ${myOffCnt}일</h2></div>
+    <div class="muted">${other.done ? '✅ 입력을 마쳤어요.' : '✏️ 아직 입력 중이에요.'} 보기만 할 수 있어요.</div>
+    <button class="btn btn-soft btn-sm" id="backMine" style="margin-top:8px">← 내 휴무로 돌아가기</button>` : `
     <div class="row" style="justify-content:space-between"><h2 style="flex:1">${esc(myName)}님의 휴무 · ${myOffCnt}일</h2>
       <button class="link" id="changeName" style="flex:0 0 auto">이름 변경</button></div>
-    <div class="muted">쉬는 날(연차·휴무·주말)을 눌러 표시해 주세요. 한 번 더 누르면 취소돼요.</div>
+    <div class="muted">쉬는 날(연차·휴무·주말)을 눌러 표시해 주세요. 한 번 더 누르면 취소돼요.</div>`}
     <div class="legend" style="margin-top:8px">
-      <span><i class="dot" style="background:var(--off)"></i>내 휴무</span>
+      <span><i class="dot" style="background:var(--off)"></i>${other ? esc(other.name)+' 휴무' : '내 휴무'}</span>
       <span><i class="dot" style="box-shadow:inset 0 0 0 2px var(--play)"></i>지금까지 모두 쉬는 날</span>
       <span>숫자 = 쉬는 사람 수</span>
     </div>
@@ -419,7 +428,7 @@ function renderStep1(){
       <button id="nextM" ${monthIdx===11?'disabled':''}>▶</button>
     </div>
     <div class="grid">${cal}</div>
-    <div class="row" style="margin-top:10px">
+    ${other ? '' : `<div class="row" style="margin-top:10px">
       <button class="btn btn-soft btn-sm" id="weekendM">이번 달 주말 모두 휴무</button>
       <button class="btn btn-soft btn-sm" id="weekendY">1년치 주말 모두 휴무</button>
     </div>
@@ -430,7 +439,7 @@ function renderStep1(){
       ${m.done
         ? `<button class="btn btn-soft" id="undone">✅ 입력 완료됨 · 다시 수정하기</button>`
         : `<button class="btn-ok" id="done">휴무 입력 완료!</button>`}
-    </div>
+    </div>`}
   </div>`;
 }
 
@@ -520,8 +529,17 @@ function bind(){
   const save = async (obj) => { try { await store.update(roomId, 'members/'+keyOf(myName), {name: myName, ...obj}); } catch(e){ console.error(e); toast('저장 실패: 인터넷을 확인해 주세요'); } };
   const myOff = () => (me() || {off:{}}).off;
 
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
+    const k = b.dataset.view;
+    viewing = (viewing === k || (me() && me().key === k)) ? null : k;
+    step = 1; render();
+    const cal = document.querySelector('.mnav'); if (cal) cal.scrollIntoView({behavior:'smooth', block:'center'});
+  });
+  const bm = document.getElementById('backMine'); if (bm) bm.onclick = () => { viewing = null; render(); };
+
   // 휴무 달력
   document.querySelectorAll('.cell[data-date]').forEach(el => el.onclick = () => {
+    if (viewing && (!me() || viewing !== me().key)) return toast('친구 달력은 보기만 할 수 있어요');
     const d = el.dataset.date; const on = !myOff()[d];
     el.classList.toggle('off', on);
     const mk = el.querySelector('.mk'); if (mk) mk.remove();
